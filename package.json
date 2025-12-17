@@ -12,7 +12,7 @@
     "transpile": "tsc --project ./test"
   },
   "author": "Apilium Technologies",
-  "license": "MIT OR Apache-2.0",
+  "license": "Apache-2.0",
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20241230.0",
     "@types/chai": "^4.3.11",
