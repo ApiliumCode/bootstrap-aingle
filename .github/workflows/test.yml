@@ -40,8 +40,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
-      # The original v1 lock describes the old template, not this manifest.
-      - run: npm install --ignore-scripts --no-save --no-package-lock --no-audit --no-fund wrangler@4.177.0
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Transpile the legacy Mocha suite
         run: node_modules/.bin/tsc --project test --noCheck
       - name: Exercise the HTTP handler with disposable local KV
