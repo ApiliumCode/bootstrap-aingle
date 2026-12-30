@@ -30,7 +30,7 @@ export const messagePackDecoder: D.Decoder<Uint8Array, unknown> = {
    return D.success(Lib.decode(a))
   }
   catch (e) {
-   return D.failure(a, e)
+   return D.failure(a, String(e))
   }
  }
 }

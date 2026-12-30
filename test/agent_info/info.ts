@@ -85,8 +85,7 @@ describe('agent info ts-io', () => {
   assert.ok(isLeft(AgentInfo.AgentInfoSafe.decode(MP.encode(aliceEncodedCorrupted))))
 
   // We must not decode anything with unexpected properties.
-  let aliceMaliciousProperty = _.cloneDeep(Agents.aliceAgentVaporSignedRaw)
-  aliceMaliciousProperty.bad = true
+  const aliceMaliciousProperty = { ...Agents.aliceAgentVaporSignedRaw, bad: true }
   assert.ok(isLeft(AgentInfo.AgentInfoSafe.decode(MP.encode(aliceMaliciousProperty))))
  })
 })

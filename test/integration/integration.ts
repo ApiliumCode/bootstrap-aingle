@@ -1,4 +1,4 @@
-import * as fetch from 'node-fetch'
+import fetch = require('node-fetch')
 import * as Agents from '../fixture/agents'
 import { vaporChatSpace, wikiSpace, emptySpace } from '../fixture/spaces'
 import * as MP from '../../src/msgpack/msgpack'
@@ -27,17 +27,15 @@ describe('integration tests', () => {
   // needs an extended timeout to post everything
   this.timeout(0)
 
-  let errApi = async (op:string, body:unknown):Promise<Response> => {
+  let errApi = async (op:string, body:unknown):Promise<fetch.Response> => {
    return await fetch(url, {
     method: 'post',
-    body: MP.encode(body),
+    body: Buffer.from(MP.encode(body)),
     headers: {
      'Content-Type': 'application/octet',
      'X-Op': op,
     },
    })
-   // .then(_ => assert.ok(false))
-   .catch(err => console.log('we WANT an error here', err))
   }
 
   // any bad signature must not POST
@@ -81,7 +79,7 @@ describe('integration tests', () => {
   let doApi = async (op:string, body:unknown):Promise<unknown> => {
    let buffer = await fetch(url, {
     method: 'post',
-    body: MP.encode(body),
+    body: Buffer.from(MP.encode(body)),
     headers: {
      'Content-Type': 'application/octet',
      'X-Op': op,
@@ -94,7 +92,6 @@ describe('integration tests', () => {
     }
     return res.buffer()
    })
-   .catch(err => console.log(err))
    return MP.decode(Uint8Array.from(buffer))
   }
 

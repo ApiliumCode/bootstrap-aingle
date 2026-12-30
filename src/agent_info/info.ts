@@ -47,7 +47,7 @@ export const now = ():number =>
 export const Url = pipe(
  D.string,
  D.refine(
-  (input): input is string => Buffer.byteLength(input, 'utf8') <= MAX_URL_SIZE,
+  (input): input is string => new TextEncoder().encode(input).length <= MAX_URL_SIZE,
   `URL cannot be longer than ${MAX_URL_SIZE} bytes.`,
  ),
 )
@@ -74,8 +74,8 @@ export const SignedAtMs = D.number
 export type SignedAtMs = D.TypeOf<typeof SignedAtMs>
 
 // Decoded SignedAtMs with various sanity checks applied.
-export const SignedAtMsSafe: D.Decoder<number, number> = {
- decode: (a:number) => {
+export const SignedAtMsSafe: D.Decoder<unknown, number> = {
+ decode: (a:unknown) => {
   return pipe(
    D.number.decode(a),
    E.chain(signedAtMs => {
@@ -121,8 +121,8 @@ export const ExpiresAfterMs = D.number
 export type ExpiresAfterMs = D.TypeOf<typeof ExpiresAfterMs>
 
 // Decoded ExpiresAfterMs with various sanity checks applied.
-export const ExpiresAfterMsSafe: D.Decoder<number, number> = {
- decode: (a:number) => {
+export const ExpiresAfterMsSafe: D.Decoder<unknown, number> = {
+ decode: (a:unknown) => {
   return pipe(
    D.number.decode(a),
    E.chain(expiresAfterMs => {

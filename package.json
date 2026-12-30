@@ -5,10 +5,11 @@
   "main": "index.js",
   "scripts": {
     "build": "webpack",
+    "type-check": "tsc --noEmit",
     "dev": "NODE_ENV=development npm run build",
     "format": "prettier --write '**/*.{ts,js,css,json,md}'",
     "test:clean": "rimraf ./transpiled/src ./transpiled/test",
-    "test": "npm run test:clean && npm run transpile && mocha --require source-map-support/register --recursive transpiled/test",
+    "test": "npm run test:clean && npm run transpile && node --no-experimental-global-navigator node_modules/mocha/bin/mocha.js --require source-map-support/register --recursive transpiled/test",
     "transpile": "tsc --project ./test"
   },
   "author": "Apilium Technologies",
@@ -16,7 +17,9 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20241230.0",
     "@types/chai": "^4.3.11",
+    "@types/lodash": "4.17.28",
     "@types/mocha": "^10.0.6",
+    "@types/node-fetch": "2.6.13",
     "@typescript-eslint/eslint-plugin": "8.78.0",
     "@typescript-eslint/parser": "8.78.0",
     "chai": "^4.3.10",

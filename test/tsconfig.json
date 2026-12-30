@@ -5,10 +5,12 @@
     "module": "commonjs",
     "sourceMap": true,
     "experimentalDecorators": true,
-    "lib": ["esnext", "webworker"],
+    "lib": ["esnext"],
     "moduleResolution": "node",
+    "skipLibCheck": true,
   },
   "include": [
+   "../src/bindings.d.ts",
    "./*.ts",
    "./**/*.ts",
    "../node_modules/@cloudflare/workers-types/index.d.ts"

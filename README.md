@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/ApiliumCode/bootstrap-aingle/actions"><img src="https://github.com/ApiliumCode/bootstrap-aingle/workflows/CI/badge.svg" alt="CI Status"/></a>
   <a href="https://github.com/ApiliumCode/bootstrap-aingle/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License"/></a>
-  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/node-%3E%3D14-brightgreen.svg" alt="Node.js"/></a>
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/node-24-brightgreen.svg" alt="Node.js"/></a>
 </p>
 
 ---
@@ -34,23 +34,21 @@ The bootstrap service provides a secure entry point by:
 - Returning random agents to prevent targeted attacks
 - Verifying all cryptographic signatures
 
-## Installation
+## Local verification
+
+Use Node.js 24 and the locked toolchain. Build the Worker and start it on
+loopback with a disposable local KV namespace. No Cloudflare login is needed.
 
 ```bash
-# Install dependencies
-npm install
-
-# Install wrangler (CloudFlare CLI)
-npm install -g @cloudflare/wrangler
-# or via Cargo
-cargo install wrangler
-
-# Run development server
-wrangler dev
-
-# Run tests (requires running wrangler dev)
-npm test
+npm ci --ignore-scripts
+npm run type-check
+npm run build
+npx --no-install wrangler dev --local --config test/wrangler.json --ip 127.0.0.1 --port 8787
 ```
+
+In a second terminal, run `npm test`. The suite sends HTTP requests to the
+compiled Worker and checks signed registrations, peer discovery and storage
+failures. Stop the local Worker after testing.
 
 ## API Reference
 

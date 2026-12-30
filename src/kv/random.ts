@@ -28,7 +28,7 @@ export const QuerySafe: D.Decoder<MP.MessagePackData, Query> = {
 
 // Shuffle with a lazy generator because the list may be very long internally.
 // Allows us to stop shuffling after `limit` entries have been returned.
-function *shuffle(array) {
+function *shuffle(array:Kitsune.Agent[]) {
  var i = array.length
  while (i--) {
   yield array.splice(
@@ -40,7 +40,7 @@ function *shuffle(array) {
  }
 }
 
-export async function random(query:Query):MP.MessagePackData {
+export async function random(query:Query):Promise<MP.MessagePackData[]> {
  let { space, limit } = query
  // Need to be random over the complete list for the whole space even if we use
  // a generator to shuffle, otherwise we won't ever return agents after the
@@ -48,9 +48,8 @@ export async function random(query:Query):MP.MessagePackData {
  let everyone = shuffle(await List.list(space))
  let keys = []
  let i = 0
- let k:Kitsune.Agent
  while (i < limit) {
-  k = everyone.next().value
+  const k = everyone.next().value
   if (k) {
    keys[i] = k
    i++

@@ -41,9 +41,10 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run type-check
       - run: npm run build
-      - name: Transpile the legacy Mocha suite
-        run: node_modules/.bin/tsc --project test --noCheck
+      - name: Type-check and compile the Mocha suite
+        run: npm run transpile
       - name: Exercise the HTTP handler with disposable local KV
         shell: bash
         run: |
