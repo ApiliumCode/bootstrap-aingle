@@ -18,34 +18,4 @@ jobs:
         with:
           persist-credentials: false
       - name: Check the tracked files and license
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          # Only ordinary documentation files and this check may be tracked.
-          diff -u - <(git ls-files --format='%(objectmode) %(path)') <<'FILES'
-          100644 .github/workflows/test.yml
-          100644 .gitignore
-          100644 LICENSE
-          100644 README.md
-          100644 TRANSITION.md
-          FILES
-
-          # Keep a single read-only checkout and a single verification step.
-          workflow=.github/workflows/test.yml
-          test "$(grep -Ec '^[[:space:]]*(- )?(uses|run):' "$workflow")" -eq 2
-          grep -Eq '^ +[-] uses: actions/checkout@[0-9a-f]{40} ' "$workflow"
-          grep -Eq '^  contents: read$' "$workflow"
-          grep -Eq '^ +persist-credentials: false$' "$workflow"
-          if grep -Eq ':[[:space:]]*write(-all)?\b|\bsecrets[.[]|\b(npm|npx|wrangler|cloudflared)\b[[:space:]]+' "$workflow"; then
-            echo 'Unexpected credentials or release tooling in the retirement check' >&2
-            exit 1
-          fi
-
-          git show :LICENSE | sha256sum | grep -q '^62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a '
-          grep -Fq '[Apache 2.0 license](LICENSE)' README.md
-          grep -Fq 'AIngle Community' README.md
-          grep -Fq '[MPL 2.0](https://www.mozilla.org/MPL/2.0/)' README.md
-          grep -Fq 'Apilium Technologies' README.md
-          grep -Fq 'Cloudflare, Inc.' README.md
-          grep -Fq '340948d6f6cbc6c599e5ed97d30a3c60046aaba0' README.md
+        run: node .github/verify-retirement.mjs
