@@ -4,3 +4,5 @@ node_modules
 dist
 transpiled
 worker
+.wrangler/
+deploy/targets.private.json
