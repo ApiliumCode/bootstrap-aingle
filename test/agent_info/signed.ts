@@ -10,6 +10,23 @@ import * as Crypto from '../../src/crypto/crypto'
 
 describe('agent info signed', () => {
 
+ it('distinguishes the Rust Kitsune meta_info schema from the Worker schema', () => {
+  // Mirrors kitsune_p2p/types/src/agent_info.rs. A valid signature alone
+  // cannot make the six-field record readable by this five-field service.
+  const agent_info = MP.encode({
+   ...Agents.aliceAgentVapor,
+   meta_info: MP.encode({ sgd_storage_arc_half_length: 1 }),
+  })
+  const signed = MP.encode({
+   agent: Agents.aliceAgentVapor.agent,
+   signature: Crypto.sign(agent_info, Agents.alice.secretKey),
+   agent_info,
+  })
+  assert.ok(isRight(AgentInfoSignedRawSafe.decode(signed)))
+  assert.ok(isLeft(AgentInfoSignedSafe.decode(signed)))
+  assert.ok(isRight(AgentInfoSignedSafe.decode(MP.encode(Agents.aliceAgentVaporSignedRaw))))
+ })
+
  it('should decode AgentInfoSignedRaw correctly', () => {
   // Round tripts must work.
   assert.deepEqual(

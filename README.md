@@ -5,7 +5,7 @@
 <h1 align="center">bootstrap-aingle</h1>
 
 <p align="center">
-  <strong>CloudFlare Worker bootstrap service for AIngle networks</strong>
+  <strong>Legacy HTTP peer directory for AIngle</strong>
 </p>
 
 <p align="center">
@@ -18,21 +18,13 @@
 
 ## Overview
 
-A [CloudFlare Worker](https://workers.cloudflare.com/) that enables AIngle networks to bootstrap securely. This service allows new nodes to discover existing peers and join the distributed network while mitigating eclipse attacks.
+This Cloudflare Worker stores signed, expiring peer records for legacy HTTP
+clients. Córtex 0.17 uses its own discovery mechanisms. Its libp2p groups
+require enrolled members and cannot accept HTTP registrations.
 
-## Why Bootstrap?
-
-AIngle uses a distributed Semantic Graph Data (SGD) architecture where:
-
-- **Data is distributed** across all nodes on the network
-- **Nodes communicate** peer-to-peer without central servers
-- **New nodes need** a way to find honest peers initially
-
-The bootstrap service provides a secure entry point by:
-- Accepting signed agent information via POST API
-- Storing data in CloudFlare's key/value store with automatic expiration
-- Returning random agents to prevent targeted attacks
-- Verifying all cryptographic signatures
+See the [transition guide](TRANSITION.md) for wire formats, client checks,
+operator procedures and rollback criteria. A repository change alone leaves
+any running services, DNS and KV data in place.
 
 ## Local verification
 
@@ -46,27 +38,31 @@ npm run build
 npx --no-install wrangler dev --local --config test/wrangler.json --ip 127.0.0.1 --port 8787
 ```
 
-In a second terminal, run `npm test`. The suite sends HTTP requests to the
+In a second terminal, run `npm test` and `node --test test/manual-release.test.mjs`.
+The suite sends HTTP requests to the
 compiled Worker and checks signed registrations, peer discovery and storage
 failures. Stop the local Worker after testing.
 
 ## API Reference
 
-All API requests use HTTP POST with MessagePack binary serialization.
+Use HTTP POST with MessagePack, `Content-Type: application/octet` and the
+`X-Op` header. The response to `random` is an array of binary blobs. Decode
+each blob separately to recover the original signed envelope.
 
 ### Operations
 
 | Op Header | Description | Request | Response |
 |-----------|-------------|---------|----------|
 | `put` | Store signed agent info | `AgentInfoSigned` | `null` |
-| `random` | Get random agents | `{space, limit}` | `AgentInfoSigned[]` |
-| `now` | Get server timestamp | (none) | `number` (ms) |
+| `random` | Get random agents | `{space, limit}` | `Uint8Array[]` |
+| `now` | Get server timestamp | MessagePack nil | `number` (ms) |
 
 ### Health Check
 
 ```bash
 # GET request returns "OK"
-curl https://your-worker.workers.dev
+curl http://127.0.0.1:8787
+node scripts/probe.mjs http://127.0.0.1:8787/directory
 ```
 
 ### Data Structures
@@ -75,14 +71,14 @@ curl https://your-worker.workers.dev
 // Signed agent information
 interface AgentInfoSigned {
   signature: Uint8Array;  // Ed25519 signature (64 bytes)
-  agent: Uint8Array;      // Public key (32 bytes)
+  agent: Uint8Array;      // 32-byte public key + 4 location bytes
   agent_info: Uint8Array; // Serialized AgentInfo
 }
 
 // Inner agent info (after validation)
 interface AgentInfo {
-  space: Uint8Array;      // SGD/SAF hash
-  agent: Uint8Array;      // Public key
+  space: Uint8Array;      // 36 bytes
+  agent: Uint8Array;      // Same 36 bytes as the outer agent
   urls: string[];         // Network locations
   signed_at_ms: number;   // Unix timestamp
   expires_after_ms: number;
@@ -91,25 +87,16 @@ interface AgentInfo {
 
 ## Security Considerations
 
-### Mitigations Included
-
-- **Cryptographic verification** - Ed25519 signatures on all data
-- **Automatic expiration** - Agent info expires (1 min - 1 hour)
-- **Random selection** - Prevents targeted eclipse attacks
-- **CloudFlare protection** - Built-in DDoS mitigation
-
-### Future Enhancements
-
-- Trust delegation model (developer-approved keys)
-- DPKI integration for identity verification
-- Audit logging for cross-reference
+The Worker verifies Ed25519 registrations and accepts advertised lifetimes
+of one minute to one hour. Sampling uses `Math.random()`. Peers still need
+to validate received records and apply their own trust policy. A signed
+registration grants no membership in a Córtex group.
 
 ## Deployment
 
-1. Fork this repository
-2. Configure `wrangler.toml` with your CloudFlare account
-3. Deploy: `wrangler publish`
-4. Point AIngle conductors to your bootstrap URL
+CI only builds and tests. The [manual release procedure](TRANSITION.md#manual-release)
+requires separate staging and production KV namespaces. No account IDs,
+production routes or credentials are required for local verification.
 
 ## Part of AIngle
 

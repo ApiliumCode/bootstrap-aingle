@@ -43,6 +43,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run type-check
       - run: npm run build
+      - run: node --test test/manual-release.test.mjs
       - name: Type-check and compile the Mocha suite
         run: npm run transpile
       - name: Exercise the HTTP handler with disposable local KV
@@ -55,6 +56,7 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true' EXIT
           curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 \
             --max-time 10 --output /dev/null http://127.0.0.1:8787
+          node scripts/probe.mjs http://127.0.0.1:8787/directory
           # service-worker-mock installs its own navigator on the global object.
           node --no-experimental-global-navigator node_modules/mocha/bin/mocha.js \
             --require source-map-support/register --recursive transpiled/test
