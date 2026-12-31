@@ -31,8 +31,6 @@ jobs:
     name: Worker unit and integration tests
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    env:
-      WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -40,23 +38,10 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
+      - name: Check retirement safeguards
+        run: node --test test/retirement.test.mjs
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm audit --include=dev --audit-level=high
       - run: npm run type-check
-      - run: npm run build
-      - run: node --test test/manual-release.test.mjs
-      - name: Type-check and compile the Mocha suite
-        run: npm run transpile
-      - name: Exercise the HTTP handler with disposable local KV
-        shell: bash
-        run: |
-          set -euo pipefail
-          node_modules/.bin/wrangler dev --local --config test/wrangler.json \
-            --ip 127.0.0.1 --port 8787 --persist-to "$RUNNER_TEMP/kv" &
-          server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
-          curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 \
-            --max-time 10 --output /dev/null http://127.0.0.1:8787
-          node scripts/probe.mjs http://127.0.0.1:8787/directory
-          # service-worker-mock installs its own navigator on the global object.
-          node --no-experimental-global-navigator node_modules/mocha/bin/mocha.js \
-            --require source-map-support/register --recursive transpiled/test
+      - name: Build and verify the signed HTTP protocol with disposable local KV
+        run: npm test

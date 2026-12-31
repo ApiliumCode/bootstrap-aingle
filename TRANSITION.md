@@ -1,5 +1,12 @@
 # Transition from the legacy HTTP directory
 
+Bootstrap is retired from the current product. This repository retains the
+Worker source, protocol fixtures and local verification only. It no longer
+ships a manual publisher, deployment configuration or Wrangler. CI has
+read-only permissions. External CI, dashboards and existing deployments
+remain under the operator's control. The presence or absence of external
+clients cannot be inferred from this repository.
+
 ## What can move
 
 Córtex 0.17 and Studio can form enrolled witness groups without this Worker.
@@ -71,35 +78,36 @@ and `crates/kitsune_p2p/kitsune_p2p/src/spawn/actor/bootstrap.rs`.
    Archive the repository separately. Retiring secrets, services or stored
    data requires a separate operational decision.
 
-## Manual release
+## Recover an existing installation
 
-Use Node.js 24 and the locked dependencies. Complete the local tests in the
-README first. Copy `deploy/targets.example.json` to the ignored
-`deploy/targets.private.json`. Replace all placeholders with reviewed account
-IDs, distinct Worker names and distinct KV IDs. Supply credentials through a
-scoped operator session only. Ensure the intended account is selected.
+Before any route change, record the responsible operator, rollback window,
+last working deployment ID, exact route and DNS settings, Worker name,
+account, `BOOTSTRAP` namespace binding and client configuration in the
+operator's private inventory. Confirm access to the prior version. Defer
+withdrawal if any of these are missing.
 
-```sh
-npm run build
-node --test test/manual-release.test.mjs
-node scripts/manual-release.mjs staging
-node scripts/manual-release.mjs production
-```
+1. If a client fails to discover peers, register or retrieve signed records,
+   pause migration. Restore the original endpoint and routing. If the Worker
+   changed, select the recorded version in the operator account and verify
+   its production KV binding independently. Never bind a staging Worker to
+   that namespace.
+2. Restore the affected client's previous URL and network mode. Run the
+   [client checks](#check-an-existing-http-client) with an empty cache.
+   Verify a fresh registration and signed read with two authorized test
+   clients in isolation. Expired records require fresh signatures. Confirm
+   the original route's aggregate success rates before resuming.
+3. If an operator needs the historical build and release tools, inspect the
+   last pre-retirement revision in a separate checkout. From a clone with
+   that revision available, these commands only create a local checkout.
 
-Both commands run Wrangler in dry-run mode. Compare each binding with the
-operator inventory. The generated configuration disables workers.dev and
-preview URLs and declares no public routes. Manage any approved route
-separately. Review existing exposure and rollback settings before updating
-an active Worker.
+   ```sh
+   git worktree add --detach ../bootstrap-recovery efc1bfe282d104deae54aca9f8d8b003feaf80a6
+   cd ../bootstrap-recovery
+   git rev-parse HEAD
+   ```
 
-For a live release, supply the exact configured Worker name as confirmation.
-Release staging first and run the client checks above. Only after a separate
-production review, repeat for production with its own name.
-
-```sh
-node scripts/manual-release.mjs staging --publish "$STAGING_WORKER_NAME"
-node scripts/manual-release.mjs production --publish "$PRODUCTION_WORKER_NAME"
-```
-
-The script guards this release path. It cannot restrict direct dashboard
-access, external CI or callers invoking Wrangler independently.
+   Verify the revision against your inventory. Follow that checkout's
+   `TRANSITION.md` for local tests, separate staging and production bindings
+   and dry runs. A rebuild requires separate operational authorization and
+   staging validation with the actual client. The private deployment
+   inventory identifies which version actually ran on each route.

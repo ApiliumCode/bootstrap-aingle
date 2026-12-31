@@ -5,7 +5,7 @@
 <h1 align="center">bootstrap-aingle</h1>
 
 <p align="center">
-  <strong>Legacy HTTP peer directory for AIngle</strong>
+  <strong>Retired from AIngle 0.17 · Legacy HTTP compatibility only</strong>
 </p>
 
 <p align="center">
@@ -18,9 +18,11 @@
 
 ## Overview
 
-This Cloudflare Worker stores signed, expiring peer records for legacy HTTP
-clients. Córtex 0.17 uses its own discovery mechanisms. Its libp2p groups
-require enrolled members and cannot accept HTTP registrations.
+This repository preserves the Cloudflare Worker and its signed HTTP protocol
+for historical clients. The package is private. There is no release workflow,
+deployment CLI or manual publisher. Córtex 0.17 uses its own discovery
+mechanisms. Its libp2p groups require enrolled members and cannot accept HTTP
+registrations.
 
 See the [transition guide](TRANSITION.md) for wire formats, client checks,
 operator procedures and rollback criteria. A repository change alone leaves
@@ -28,20 +30,23 @@ any running services, DNS and KV data in place.
 
 ## Local verification
 
-Use Node.js 24 and the locked toolchain. Build the Worker and start it on
-loopback with a disposable local KV namespace. No Cloudflare login is needed.
+Use Node.js 24. The checks require no Cloudflare account or credentials.
 
 ```bash
-npm ci --ignore-scripts
+node --test test/retirement.test.mjs
+npm ci --ignore-scripts --no-audit --no-fund
+npm audit --include=dev --audit-level=high
 npm run type-check
-npm run build
-npx --no-install wrangler dev --local --config test/wrangler.json --ip 127.0.0.1 --port 8787
+npm test
 ```
 
-In a second terminal, run `npm test` and `node --test test/manual-release.test.mjs`.
-The suite sends HTTP requests to the
-compiled Worker and checks signed registrations, peer discovery and storage
-failures. Stop the local Worker after testing.
+The retirement checks cover package publication, release tooling and CI.
+The audit queries the npm registry and includes the local test runtime.
+Miniflare currently pins `ws` 8.23.1. Keep the scoped override until the
+runtime ships a patched version and the complete dependency audit passes.
+`npm test` builds the Worker, starts Miniflare on a temporary loopback port
+with disposable KV, runs the read-only probe and tests signed registrations,
+peer discovery and storage failures. It stops the runtime on completion.
 
 ## API Reference
 
@@ -57,13 +62,8 @@ each blob separately to recover the original signed envelope.
 | `random` | Get random agents | `{space, limit}` | `Uint8Array[]` |
 | `now` | Get server timestamp | MessagePack nil | `number` (ms) |
 
-### Health Check
-
-```bash
-# GET request returns "OK"
-curl http://127.0.0.1:8787
-node scripts/probe.mjs http://127.0.0.1:8787/directory
-```
+GET returns `OK`. The [client checks](TRANSITION.md#check-an-existing-http-client)
+explain how to verify an authorized endpoint before changing a client URL.
 
 ### Data Structures
 
@@ -92,15 +92,12 @@ of one minute to one hour. Sampling uses `Math.random()`. Peers still need
 to validate received records and apply their own trust policy. A signed
 registration grants no membership in a Córtex group.
 
-## Deployment
+## Existing installations
 
-CI only builds and tests. The [manual release procedure](TRANSITION.md#manual-release)
-requires separate staging and production KV namespaces. No account IDs,
-production routes or credentials are required for local verification.
-
-## Part of AIngle
-
-This service is part of the [AIngle](https://github.com/ApiliumCode/aingle) ecosystem - a Semantic DAG framework for IoT and distributed AI applications.
+Keep the last working HTTP endpoint available until its owner confirms that
+all dependent clients have migrated. In particular, historical Rust clients
+that require a signed `meta_info` field need a compatible endpoint. See the
+[rollback procedure](TRANSITION.md#recover-an-existing-installation).
 
 ## License
 
